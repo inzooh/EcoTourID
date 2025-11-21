@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Data Lokasi - Map</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-sA+e2qQvYt8sJ6h1h5kYQJbG2nqLZfnkq2v+3sCw2Lg=" crossorigin=""/>
+
+  <style>
+    body, html { height: 100%; margin: 0; padding: 0; }
+    #map { width: 100%; height: 90vh; }
+    .info { padding: 6px 8px; background: white; box-shadow: 0 0 8px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body>
+  <div class="info">
+    <h3>Map Lokasi</h3>
+    <p>Menampilkan semua lokasi dari server sebagai GeoJSON.</p>
+  </div>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-o9N1j7k3tqgD+6/6R5m7kqf0Vx0wqQf6fJp3y3uQkTg=" crossorigin=""></script>
+
+  <script>
+    const map = L.map('map').setView([-6.2, 106.8], 11); // ganti default center sesuai kebutuhan
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // fetch GeoJSON from backend
+    fetch('/api/locations/geojson')
+      .then(res => {
+        if (!res.ok) throw new Error("Gagal mengambil GeoJSON");
+        return res.json();
+      })
+      .then(data => {
+        const geojsonLayer = L.geoJSON(data, {
+          onEachFeature: function (feature, layer) {
+            const p = feature.properties || {};
+            const popupHtml = `<strong>${p.name || 'No name'}</strong><br/>${p.description || ''}`;
+            layer.bindPopup(popupHtml);
+          },
+          pointToLayer: function (feature, latlng) {
+            return L.marker(latlng);
+          }
+        }).addTo(map);
+
+        if (data.features.length) {
+          map.fitBounds(geojsonLayer.getBounds(), {padding: [20,20]});
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Gagal memuat data lokasi. Cek console.');
+      });
+  </script>
+</body>
+</html>
